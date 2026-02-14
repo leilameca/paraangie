@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Angie Paola ❤</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --crimson: #c0392b;
+    --rose: #e74c3c;
+    --blush: #f8b4b4;
+    --gold: #d4a853;
+    --cream: #fdf6ec;
+    --dark: #1a0a0a;
+    --wine: #6b1a1a;
+  }
+
+  body {
+    background: var(--dark);
+    font-family: 'Cormorant Garamond', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    background: var(--rose);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    mix-blend-mode: screen;
+  }
+  .cursor-trail {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--blush);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    opacity: 0.5;
+    transition: all 0.15s ease;
+  }
+
+  /* Canvas for particles */
+  #canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Intro screen */
+  #intro {
+    position: fixed;
+    inset: 0;
+    background: var(--dark);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+  #intro.hide {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+
+  .intro-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    color: var(--blush);
+    text-align: center;
+    animation: pulse-glow 2s ease-in-out infinite;
+    text-shadow: 0 0 40px rgba(231,76,60,0.6), 0 0 80px rgba(231,76,60,0.3);
+  }
+
+  .intro-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: rgba(248,180,180,0.7);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    animation: fadeInUp 1s ease 0.5s both;
+  }
+
+  .open-btn {
+    margin-top: 20px;
+    padding: 16px 52px;
+    background: transparent;
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    animation: fadeInUp 1s ease 1s both;
+    position: relative;
+    overflow: hidden;
+  }
+  .open-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .open-btn:hover::before { transform: translateX(0); }
+  .open-btn:hover { color: var(--dark); cursor: pointer; }
+
+  .beating-heart {
+    font-size: 4rem;
+    animation: heartbeat 1.2s ease-in-out infinite;
+    display: block;
+  }
+
+  /* Main content */
+  #main {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    padding: 80px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 1.5s ease 0.3s, transform 1.5s ease 0.3s;
+  }
+  #main.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Letter envelope reveal */
+  .envelope-container {
+    width: min(700px, 95vw);
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .date-tag {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.85rem;
+    letter-spacing: 5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 50px;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.8s both;
+  }
+
+  .letter-card {
+    background: linear-gradient(145deg, #fdf6ec, #fae8d0);
+    border-radius: 4px;
+    padding: clamp(40px, 8vw, 70px) clamp(30px, 7vw, 60px);
+    box-shadow: 
+      0 0 0 1px rgba(212,168,83,0.3),
+      0 25px 80px rgba(0,0,0,0.6),
+      0 0 120px rgba(192,57,43,0.08),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+    position: relative;
+    overflow: hidden;
+    animation: cardReveal 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+  }
+
+  .letter-card::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 70% 20%, rgba(212,168,83,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* Wax seal decoration */
+  .wax-seal {
+    position: absolute;
+    top: -18px; left: 50%;
+    transform: translateX(-50%);
+    width: 50px; height: 50px;
+    background: radial-gradient(circle at 40% 35%, var(--rose), var(--wine));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    box-shadow: 0 4px 20px rgba(192,57,43,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+    animation: sealDrop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 1.5s both;
+  }
+
+  /* Corner ornaments */
+  .corner {
+    position: absolute;
+    font-size: 1.2rem;
+    color: rgba(212,168,83,0.4);
+    line-height: 1;
+  }
+  .corner.tl { top: 12px; left: 14px; }
+  .corner.tr { top: 12px; right: 14px; transform: scaleX(-1); }
+  .corner.bl { bottom: 12px; left: 14px; transform: scaleY(-1); }
+  .corner.br { bottom: 12px; right: 14px; transform: scale(-1); }
+
+  /* Letter content */
+  .letter-to {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 700;
+    color: var(--wine);
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeInUp 0.8s ease 1.2s both;
+  }
+
+  .letter-p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
+    line-height: 1.9;
+    color: #2a1a1a;
+    margin-bottom: 24px;
+    text-align: justify;
+    opacity: 0;
+  }
+
+  .letter-verse {
+    margin: 36px 0;
+    padding: 24px 30px;
+    border-left: 3px solid var(--crimson);
+    background: rgba(192,57,43,0.04);
+    opacity: 0;
+  }
+  .letter-verse p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
+    color: var(--wine);
+    line-height: 2;
+    text-align: center;
+  }
+
+  .letter-close {
+    margin-top: 40px;
+    text-align: right;
+    opacity: 0;
+  }
+  .letter-close .con-amor {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1rem;
+    color: #555;
+    margin-bottom: 8px;
+  }
+  .letter-close .firma {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2rem, 5vw, 2.8rem);
+    color: var(--crimson);
+    line-height: 1.2;
+  }
+  .letter-close .fecha {
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    color: #aaa;
+    font-family: 'Cormorant Garamond', serif;
+    margin-top: 4px;
+  }
+
+  /* Divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0;
+    opacity: 0;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(192,57,43,0.3), transparent);
+  }
+  .divider-heart { color: var(--crimson); font-size: 0.9rem; }
+
+  /* Bottom message */
+  .bottom-msg {
+    text-align: center;
+    margin-top: 60px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    color: rgba(248,180,180,0.6);
+    opacity: 0;
+    animation: fadeIn 1s ease 5s both;
+  }
+
+  /* Floating hearts overlay */
+  .float-heart {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5;
+    animation: floatUp linear forwards;
+    font-size: 1.5rem;
+    opacity: 0;
+  }
+
+  /* ANIMATIONS */
+  @keyframes pulse-glow {
+    0%, 100% { text-shadow: 0 0 20px rgba(231,76,60,0.4), 0 0 60px rgba(231,76,60,0.2); }
+    50% { text-shadow: 0 0 40px rgba(231,76,60,0.8), 0 0 100px rgba(231,76,60,0.4), 0 0 150px rgba(231,76,60,0.2); }
+  }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    14% { transform: scale(1.2); }
+    28% { transform: scale(1); }
+    42% { transform: scale(1.15); }
+    70% { transform: scale(1); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cardReveal {
+    from { opacity: 0; transform: translateY(40px) rotateX(8deg); }
+    to { opacity: 1; transform: translateY(0) rotateX(0); }
+  }
+  @keyframes sealDrop {
+    from { opacity: 0; transform: translateX(-50%) scale(0) rotate(-180deg); }
+    to { opacity: 1; transform: translateX(-50%) scale(1) rotate(0deg); }
+  }
+  @keyframes floatUp {
+    0% { opacity: 0.9; transform: translateY(0) scale(1); }
+    50% { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.5) rotate(20deg); }
+  }
+  @keyframes slideInParagraph {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes sparkle {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+
+<!-- INTRO SCREEN -->
+<div id="intro">
+  <span class="beating-heart">❤</span>
+  <h1 class="intro-title">Para Angie Paola</h1>
+  <p class="intro-subtitle">14 de Febrero · 2026</p>
+  <button class="open-btn" onclick="openLetter()">Abrir carta ❧</button>
+</div>
+
+<!-- MAIN LETTER -->
+<div id="main">
+  <div class="envelope-container">
+    <p class="date-tag">❧ San Valentín · 14 de Febrero de 2026 ❧</p>
+
+    <div class="letter-card">
+      <div class="wax-seal">❤</div>
+      <span class="corner tl">✦</span>
+      <span class="corner tr">✦</span>
+      <span class="corner bl">✦</span>
+      <span class="corner br">✦</span>
+
+      <p class="letter-to" id="p0">Angie Paola,</p>
+
+      <p class="letter-p" id="p1">Existen distancias que no miden kilómetros sino silencios — y tú has llenado los míos de tal manera que a veces olvido que aún no conozco el sonido exacto de tu risa en el aire, ni el peso exacto de tu presencia en una habitación. Y sin embargo, te conozco.</p>
+
+      <div class="divider" id="p2"><span class="divider-heart">❤</span></div>
+
+      <p class="letter-p" id="p3">Hay algo que me has enseñado sin proponértelo: que el amor no necesita un primer encuentro para ser real. Lo que existe entre nosotras vive en cada palabra elegida con cuidado, en cada momento que decides tratarme bien — no porque tengas que hacerlo, sino porque así eres tú.</p>
+
+      <p class="letter-p" id="p4">La forma en que me tratas, Angie Paola, es una forma de arte. En un mundo donde es tan fácil ser indiferente, tú eliges la ternura. Y eso — eso no lo olvido.</p>
+
+      <div class="letter-verse" id="p5">
+        <p>No te he visto,</p>
+        <p>pero te he sentido</p>
+        <p>como se siente la primavera</p>
+        <p>antes de que la primera flor abra los ojos —</p>
+        <p>sabiendo que algo hermoso</p>
+        <p>está por suceder.</p>
+      </div>
+
+      <p class="letter-p" id="p6">Este San Valentín quiero que sepas que pienso en el día en que todo lo virtual se vuelva real — en que podamos estar en el mismo espacio y el mismo tiempo. Hasta entonces, te llevo conmigo de todas las formas que importan.</p>
+
+      <p class="letter-p" id="p7"><strong>Gracias por existir. Gracias por tratarme como me tratas. Gracias por ser, simplemente, tú.</strong></p>
+
+      <div class="divider" id="p8"><span class="divider-heart">✦</span></div>
+
+      <div class="letter-close" id="p9">
+        <p class="con-amor">Con todo mi amor,</p>
+        <p class="firma">Leilany Morán</p>
+        <p class="fecha">14 · 02 · 2026</p>
+      </div>
+    </div>
+
+    <p class="bottom-msg">Hecho con amor, pixel por pixel 💕</p>
+  </div>
+</div>
+
+<script>
+// ─── CURSOR ───────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursorTrail');
+let mx = 0, my = 0, tx = 0, ty = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+setInterval(() => {
+  tx += (mx - tx) * 0.18;
+  ty += (my - ty) * 0.18;
+  trail.style.left = tx + 'px';
+  trail.style.top = ty + 'px';
+}, 16);
+
+// ─── PARTICLE CANVAS ──────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(true); }
+  reset(init) {
+    this.x = Math.random() * W;
+    this.y = init ? Math.random() * H : H + 20;
+    this.r = Math.random() * 2 + 0.5;
+    this.speed = Math.random() * 0.4 + 0.1;
+    this.drift = (Math.random() - 0.5) * 0.3;
+    this.alpha = Math.random() * 0.5 + 0.1;
+    this.color = Math.random() > 0.6 
+      ? `rgba(192,57,43,${this.alpha})` 
+      : `rgba(212,168,83,${this.alpha})`;
+  }
+  update() {
+    this.y -= this.speed;
+    this.x += this.drift;
+    if (this.y < -10) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ─── FLOATING HEARTS ON CLICK ─────────────────────────────
+document.addEventListener('click', e => {
+  for (let i = 0; i < 5; i++) {
+    const h = document.createElement('div');
+    h.className = 'float-heart';
+    h.textContent = ['❤','💕','🌹','✨','💗'][Math.floor(Math.random()*5)];
+    h.style.left = (e.clientX + (Math.random()-0.5)*60) + 'px';
+    h.style.top = (e.clientY - 20) + 'px';
+    h.style.animationDuration = (0.8 + Math.random()*0.8) + 's';
+    h.style.fontSize = (0.9 + Math.random()*0.8) + 'rem';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1600);
+  }
+});
+
+// ─── OPEN LETTER ──────────────────────────────────────────
+function openLetter() {
+  const intro = document.getElementById('intro');
+  const main = document.getElementById('main');
+
+  // Launch hearts burst
+  for (let i = 0; i < 18; i++) {
+    setTimeout(() => {
+      const h = document.createElement('div');
+      h.className = 'float-heart';
+      h.textContent = ['❤','💕','🌹','✦','💗','🌸'][Math.floor(Math.random()*6)];
+      h.style.left = (20 + Math.random() * 80) + 'vw';
+      h.style.top = '60vh';
+      h.style.animationDuration = (1.2 + Math.random()*1.5) + 's';
+      h.style.fontSize = (1 + Math.random()*1.5) + 'rem';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 3000);
+    }, i * 60);
+  }
+
+  intro.classList.add('hide');
+  setTimeout(() => {
+    intro.style.display = 'none';
+    main.classList.add('visible');
+    revealParagraphs();
+  }, 1200);
+}
+
+// ─── STAGGERED PARAGRAPH REVEAL ───────────────────────────
+function revealParagraphs() {
+  const ids = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'];
+  ids.forEach((id, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.animation = 'slideInParagraph 0.8s ease forwards';
+    }, 600 + i * 350);
+  });
+}
+
+// ─── PERIODIC AMBIENT HEARTS ──────────────────────────────
+setInterval(() => {
+  const h = document.createElement('div');
+  h.className = 'float-heart';
+  h.textContent = ['❤','✨','💕','🌹'][Math.floor(Math.random()*4)];
+  h.style.left = Math.random() * 100 + 'vw';
+  h.style.top = '100vh';
+  h.style.animationDuration = (3 + Math.random()*3) + 's';
+  h.style.fontSize = (0.7 + Math.random()*0.8) + 'rem';
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 6000);
+}, 1200);
+</script>
+</body>
+</html>
